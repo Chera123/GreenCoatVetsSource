@@ -318,6 +318,16 @@ export default async function BookAppointmentPage({
                   </div>
                 </div>
               </section>
+
+              {/* Bottom submit button placed directly beneath the owner form */}
+              <div className="flex justify-end pt-1">
+                <BookingSubmitButton
+                  className="gradient-primary w-full rounded-xl py-4 font-headline text-lg font-bold text-on-primary shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98] sm:w-auto sm:min-w-[280px]"
+                  pendingLabel="Finalizing your appointment…"
+                >
+                  Confirm appointment
+                </BookingSubmitButton>
+              </div>
             </div>
 
             <aside className="lg:col-span-4">
@@ -338,21 +348,6 @@ export default async function BookAppointmentPage({
                 <p className="text-center text-[10px] text-on-surface-variant">Subject to clinic confirmation and availability.</p>
               </div>
             </aside>
-
-            {/* Additional submit button at the bottom of the complete owner form */}
-            <div className="lg:col-span-12">
-              <div className="flex flex-col gap-4 border-t border-outline-variant/40 pt-6 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-on-surface-variant">
-                  Subject to clinic confirmation and availability.
-                </p>
-                <BookingSubmitButton
-                  className="gradient-primary w-full rounded-xl py-4 font-headline text-lg font-bold text-on-primary shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98] sm:w-auto sm:min-w-[280px]"
-                  pendingLabel="Finalizing your appointment…"
-                >
-                  Confirm appointment
-                </BookingSubmitButton>
-              </div>
-            </div>
           </form>
         ) : (
           <form action={submitGuestBooking} data-booking-form className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
@@ -496,6 +491,16 @@ export default async function BookAppointmentPage({
                   </div>
                 </div>
               </section>
+
+              {/* Bottom submit button placed directly beneath the guest form */}
+              <div className="flex justify-end pt-1">
+                <BookingSubmitButton
+                  className="gradient-primary w-full rounded-xl py-4 font-headline text-lg font-bold text-on-primary shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98] sm:w-auto sm:min-w-[280px]"
+                  pendingLabel="Submitting your booking request…"
+                >
+                  Submit booking request
+                </BookingSubmitButton>
+              </div>
             </div>
 
             <aside className="lg:col-span-4">
@@ -516,21 +521,6 @@ export default async function BookAppointmentPage({
                 <p className="text-center text-[10px] text-on-surface-variant">Subject to clinic confirmation and availability.</p>
               </div>
             </aside>
-
-            {/* Additional submit button at the bottom of the complete guest form */}
-            <div className="lg:col-span-12">
-              <div className="flex flex-col gap-4 border-t border-outline-variant/40 pt-6 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-on-surface-variant">
-                  Subject to clinic confirmation and availability.
-                </p>
-                <BookingSubmitButton
-                  className="gradient-primary w-full rounded-xl py-4 font-headline text-lg font-bold text-on-primary shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98] sm:w-auto sm:min-w-[280px]"
-                  pendingLabel="Submitting your booking request…"
-                >
-                  Submit booking request
-                </BookingSubmitButton>
-              </div>
-            </div>
           </form>
         )}
       </div>
