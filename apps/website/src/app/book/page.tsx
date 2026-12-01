@@ -321,7 +321,7 @@ export default async function BookAppointmentPage({
             </div>
 
             <aside className="lg:col-span-4">
-              <div className="clinical-shadow sticky top-24 space-y-4 rounded-xl bg-surface-container-lowest p-6">
+              <div className="clinical-shadow space-y-4 rounded-xl bg-surface-container-lowest p-5 sm:p-6 lg:sticky lg:top-24">
                 <div className="-m-6 mb-4 rounded-t-xl rounded-b-none bg-primary-container px-4 py-4 text-on-primary-container">
                   <h3 className="font-headline text-lg font-bold">Summary</h3>
                   <p className="text-xs opacity-80">Review selections, then confirm.</p>
@@ -338,6 +338,21 @@ export default async function BookAppointmentPage({
                 <p className="text-center text-[10px] text-on-surface-variant">Subject to clinic confirmation and availability.</p>
               </div>
             </aside>
+
+            {/* Additional submit button at the bottom of the complete owner form */}
+            <div className="lg:col-span-12">
+              <div className="flex flex-col gap-4 border-t border-outline-variant/40 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-on-surface-variant">
+                  Subject to clinic confirmation and availability.
+                </p>
+                <BookingSubmitButton
+                  className="gradient-primary w-full rounded-xl py-4 font-headline text-lg font-bold text-on-primary shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98] sm:w-auto sm:min-w-[280px]"
+                  pendingLabel="Finalizing your appointment…"
+                >
+                  Confirm appointment
+                </BookingSubmitButton>
+              </div>
+            </div>
           </form>
         ) : (
           <form action={submitGuestBooking} data-booking-form className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
@@ -484,7 +499,7 @@ export default async function BookAppointmentPage({
             </div>
 
             <aside className="lg:col-span-4">
-              <div className="clinical-shadow sticky top-24 space-y-4 rounded-xl bg-surface-container-lowest p-6">
+              <div className="clinical-shadow space-y-4 rounded-xl bg-surface-container-lowest p-5 sm:p-6 lg:sticky lg:top-24">
                 <div className="-m-6 mb-4 rounded-t-xl rounded-b-none bg-primary-container px-4 py-4 text-on-primary-container">
                   <h3 className="font-headline text-lg font-bold">Guest booking</h3>
                   <p className="text-xs opacity-80">The clinic receives this request like any other appointment.</p>
@@ -501,6 +516,21 @@ export default async function BookAppointmentPage({
                 <p className="text-center text-[10px] text-on-surface-variant">Subject to clinic confirmation and availability.</p>
               </div>
             </aside>
+
+            {/* Additional submit button at the bottom of the complete guest form */}
+            <div className="lg:col-span-12">
+              <div className="flex flex-col gap-4 border-t border-outline-variant/40 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-on-surface-variant">
+                  Subject to clinic confirmation and availability.
+                </p>
+                <BookingSubmitButton
+                  className="gradient-primary w-full rounded-xl py-4 font-headline text-lg font-bold text-on-primary shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98] sm:w-auto sm:min-w-[280px]"
+                  pendingLabel="Submitting your booking request…"
+                >
+                  Submit booking request
+                </BookingSubmitButton>
+              </div>
+            </div>
           </form>
         )}
       </div>
