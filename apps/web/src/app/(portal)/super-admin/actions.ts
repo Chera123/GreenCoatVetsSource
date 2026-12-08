@@ -619,7 +619,7 @@ export async function superAdminDeleteOwnersAction(formData: FormData) {
   if (errorMessage) {
     redirect(`/owners?error=${encodeURIComponent(errorMessage)}`);
   }
-
+         
   revalidatePath("/owners");
   revalidatePath("/pets");
   revalidatePath("/appointments");
