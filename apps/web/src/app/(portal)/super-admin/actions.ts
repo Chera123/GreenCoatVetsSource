@@ -7,6 +7,7 @@ import { sendPortalPasswordResetLink } from "@/lib/auth/send-portal-password-res
 import { sendAdminCreatedPortalCredentialsEmail } from "@/lib/email/send-welcome-email";
 import { validateSquarePngUpload } from "@saasclinics/lib";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/admin";
 
 async function assertSuperAdmin() {
   const supabase = createClient();
@@ -474,20 +475,73 @@ export async function superAdminDeleteUserFromDatabaseAction(formData: FormData)
 
   try {
     await assertSuperAdmin();
+
     const targetId = String(formData.get("target_user_id") ?? "").trim();
     const confirmPhrase = String(formData.get("confirm_delete_text") ?? "")
       .trim()
       .toLowerCase();
+
     if (!targetId) throw new Error("User is required.");
-    if (confirmPhrase !== "confirm") throw new Error('Type "confirm" to delete this user from the database.');
+    if (confirmPhrase !== "confirm") {
+      throw new Error('Type "confirm" to permanently delete this user.');
+    }
 
     const supabase = createClient();
-    const { error } = await supabase.rpc("super_admin_delete_user_from_database", {
-      p_user_id: targetId,
-    });
-    if (error) throw new Error(error.message);
+
+    const {
+      data: { user: currentUser },
+      error: currentUserError,
+    } = await supabase.auth.getUser();
+
+    if (currentUserError || !currentUser) {
+      throw new Error("Unable to verify your current login.");
+    }
+
+    if (targetId === currentUser.id) {
+      throw new Error("You cannot delete your own account.");
+    }
+
+    const admin = createServiceRoleClient();
+
+    if (!admin) {
+      throw new Error(
+        "Supabase service role client is unavailable. Check SUPABASE_SERVICE_ROLE_KEY in the server environment."
+      );
+    }
+
+    // Protect other platform super-admin accounts.
+    const { data: targetAdmin, error: targetAdminError } = await admin
+      .from("platform_super_admins")
+      .select("user_id")
+      .eq("user_id", targetId)
+      .maybeSingle();
+
+    if (targetAdminError) throw new Error(targetAdminError.message);
+
+    if (targetAdmin) {
+      throw new Error(
+        "This account is a Platform Super Admin. Remove its super-admin access separately before deleting it."
+      );
+    }
+
+    // Verify the target exists in Supabase Authentication.
+    const { data: targetAuth, error: targetAuthError } =
+      await admin.auth.admin.getUserById(targetId);
+
+    if (targetAuthError || !targetAuth.user) {
+      throw new Error("The user's Supabase Authentication account could not be found.");
+    }
+
+    // Delete the Auth account. PostgreSQL foreign-key constraints remain
+    // in force: RESTRICT relationships will block deletion with an error.
+    const { error: deleteError } = await admin.auth.admin.deleteUser(targetId);
+
+    if (deleteError) {
+      throw new Error(`Permanent deletion failed: ${deleteError.message}`);
+    }
   } catch (error) {
-    errorMessage = error instanceof Error ? error.message : "Could not delete that user.";
+    errorMessage =
+      error instanceof Error ? error.message : "Could not permanently delete that user.";
   }
 
   if (errorMessage) {
