@@ -22,6 +22,17 @@ export const getUserAccess = cache(async (): Promise<UserAccess> => {
     redirect("/login");
   }
 
+  const { data: accountStatus, error: accountStatusError } = await supabase
+    .from("app_users")
+    .select("is_active")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (accountStatusError || accountStatus?.is_active === false) {
+    await supabase.auth.signOut();
+    redirect("/login?error=account_deactivated");
+  }
+
   const otpVerified = await hasValidPortalOtpCookie(user.id);
   if (!otpVerified) {
     redirect("/login/verify-email");

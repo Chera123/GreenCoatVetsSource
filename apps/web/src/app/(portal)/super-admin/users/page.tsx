@@ -4,7 +4,7 @@ import {
   listAppUsersForSuperAdmin,
   listClinicsMinimalForSuperAdmin,
   superAdminAssignUserToClinicAction,
-  superAdminDeactivateUserEverywhereAction,
+  superAdminSetUserActiveStateAction,
   superAdminDeleteUserFromDatabaseAction,
   superAdminSendPasswordResetAction,
 } from "../actions";
@@ -42,6 +42,7 @@ export default async function SuperAdminUsersPage({
   const [users, clinics] = await Promise.all([listAppUsersForSuperAdmin(), listClinicsMinimalForSuperAdmin()]);
   const saved = searchParams.saved === "1" || searchParams.saved === "true";
   const deactivated = searchParams.deactivated === "1" || searchParams.deactivated === "true";
+  const activated = searchParams.activated === "1" || searchParams.activated === "true";
   const deleted = searchParams.deleted === "1" || searchParams.deleted === "true";
   const resetSent = searchParams.reset_sent === "1" || searchParams.reset_sent === "true";
   const errorMessage = typeof searchParams.error === "string" ? searchParams.error : null;
@@ -81,6 +82,12 @@ export default async function SuperAdminUsersPage({
         <section className="card-soft mb-3 border border-emerald-200 bg-emerald-50 text-emerald-950">
           <p className="font-semibold">User deactivated</p>
           <p className="mt-1 text-sm">All clinic access for that user has been removed.</p>
+        </section>
+      ) : null}
+      {activated ? (
+        <section className="card-soft mb-3 border border-emerald-200 bg-emerald-50 text-emerald-950">
+          <p className="font-semibold">User activated</p>
+          <p className="mt-1 text-sm">The user account and previously active access have been restored.</p>
         </section>
       ) : null}
       {deleted ? (
@@ -191,6 +198,7 @@ export default async function SuperAdminUsersPage({
               <th className="py-2 pl-2 pr-2">Email</th>
               <th className="py-2 pr-2">User id</th>
               <th className="py-2 pr-2">Created</th>
+              <th className="py-2 pr-2">Status</th>
               <th className="py-2 pr-2 text-right">Actions</th>
             </tr>
           </thead>
@@ -200,6 +208,7 @@ export default async function SuperAdminUsersPage({
                 <td className="py-1.5 pl-2 pr-2 font-mono text-[11px]">{u.email ?? "—"}</td>
                 <td className="py-1.5 pr-2 font-mono text-[10px] text-slate-600">{u.id}</td>
                 <td className="py-1.5 pr-2 text-slate-600">{new Date(u.created_at).toLocaleString()}</td>
+                <td className="py-1.5 pr-2"><span className={`rounded px-2 py-1 text-[10px] font-semibold ${u.is_active ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{u.is_active ? "Active" : "Inactive"}</span></td>
                 <td className="py-1.5 pr-2 text-right">
                   <div className="inline-flex flex-col items-end gap-2">
                     {u.email ? (
@@ -210,19 +219,15 @@ export default async function SuperAdminUsersPage({
                         </SubmitButton>
                       </form>
                     ) : null}
-                    <form action={superAdminDeactivateUserEverywhereAction} className="inline-flex flex-col items-end gap-1">
+                    <form action={superAdminSetUserActiveStateAction} className="inline-flex flex-col items-end gap-1">
                       <input type="hidden" name="target_user_id" value={u.id} />
+                      <input type="hidden" name="next_state" value={u.is_active ? "inactive" : "active"} />
                       <label className="flex flex-col items-end gap-1 text-[10px] text-slate-600">
-                        <span>Type &quot;confirm&quot; to deactivate</span>
-                        <input
-                          name="confirm_deactivate_text"
-                          required
-                          className="w-36 rounded border border-slate-300 bg-white px-2 py-1 text-[11px]"
-                          placeholder="confirm"
-                        />
+                        <span>Type &quot;confirm&quot; to {u.is_active ? "deactivate" : "activate"}</span>
+                        <input name="confirm_state_text" required className="w-36 rounded border border-slate-300 bg-white px-2 py-1 text-[11px]" placeholder="confirm" />
                       </label>
-                      <SubmitButton className="btn-secondary btn-compact border-red-200 text-[10px] text-red-800" pendingLabel="…">
-                        Deactivate everywhere
+                      <SubmitButton className={`btn-secondary btn-compact text-[10px] ${u.is_active ? "border-red-200 text-red-800" : "border-emerald-200 text-emerald-800"}`} pendingLabel="Updating…">
+                        {u.is_active ? "Deactivate everywhere" : "Activate everywhere"}
                       </SubmitButton>
                     </form>
                     <form action={superAdminDeleteUserFromDatabaseAction} className="inline-flex flex-col items-end gap-1">

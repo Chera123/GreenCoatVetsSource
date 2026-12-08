@@ -302,6 +302,7 @@ export type SuperAdminAppUserRow = {
   id: string;
   email: string | null;
   created_at: string;
+  is_active: boolean;
 };
 
 export async function listAppUsersForSuperAdmin(): Promise<SuperAdminAppUserRow[]> {
@@ -309,7 +310,7 @@ export async function listAppUsersForSuperAdmin(): Promise<SuperAdminAppUserRow[
   const supabase = createClient();
   const { data, error } = await supabase
     .from("app_users")
-    .select("id, email, created_at")
+    .select("id, email, created_at, is_active")
     .order("created_at", { ascending: false })
     .limit(400);
   if (error) throw new Error(error.message);
@@ -444,6 +445,28 @@ export async function superAdminDeactivateUserEverywhereAction(formData: FormDat
   revalidatePath("/super-admin/users");
   revalidatePath("/super-admin");
   redirect("/super-admin/users?deactivated=1");
+}
+
+export async function superAdminSetUserActiveStateAction(formData: FormData) {
+  let errorMessage: string | null = null;
+  const nextState = String(formData.get("next_state") ?? "").trim() === "active";
+  try {
+    await assertSuperAdmin();
+    const targetId = String(formData.get("target_user_id") ?? "").trim();
+    const confirmPhrase = String(formData.get("confirm_state_text") ?? "").trim().toLowerCase();
+    if (!targetId) throw new Error("User is required.");
+    if (confirmPhrase !== "confirm") throw new Error('Type "confirm" to change this user account status.');
+    const supabase = createClient();
+    const rpcName = nextState ? "super_admin_reactivate_user_everywhere" : "super_admin_deactivate_user_everywhere";
+    const { error } = await supabase.rpc(rpcName, { p_user_id: targetId });
+    if (error) throw new Error(error.message);
+  } catch (error) {
+    errorMessage = error instanceof Error ? error.message : "Could not update this user.";
+  }
+  if (errorMessage) redirect(`/super-admin/users?error=${encodeURIComponent(errorMessage)}`);
+  revalidatePath("/super-admin/users");
+  revalidatePath("/super-admin");
+  redirect(`/super-admin/users?${nextState ? "activated=1" : "deactivated=1"}`);
 }
 
 export async function superAdminDeleteUserFromDatabaseAction(formData: FormData) {
