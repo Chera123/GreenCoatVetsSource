@@ -213,7 +213,7 @@ export default async function BookAppointmentPage({
                       </div>
                     </>
                   )}
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">Visit type</label>
                     <select className={field} name="appointment_type" defaultValue="consultation">
                       {appointmentTypes.map((type) => (
@@ -415,7 +415,7 @@ export default async function BookAppointmentPage({
                 </p>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <BookingBranchSelector branches={branchRows} fieldClassName={field} />
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">Visit type</label>
                     <select className={field} name="appointment_type" defaultValue="consultation">
                       {appointmentTypes.map((type) => (
@@ -428,7 +428,7 @@ export default async function BookAppointmentPage({
                   {hasBookingDoctors ? (
                     <BookingDoctorSlotPicker clinicId={bookingClinic.id} doctors={doctorRows} fieldClassName={field} optionalDoctor />
                   ) : (
-                    <div>
+                    <div className="sm:col-span-2">
                       <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">Date &amp; time</label>
                       <AppointmentDateTimeField className={field} />
                     </div>
@@ -507,4 +507,4 @@ export default async function BookAppointmentPage({
       </div>
     </main>
   );
-}        
+}
