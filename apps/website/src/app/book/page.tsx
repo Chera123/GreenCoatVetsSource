@@ -507,4 +507,4 @@ export default async function BookAppointmentPage({
       </div>
     </main>
   );
-}
+}        
