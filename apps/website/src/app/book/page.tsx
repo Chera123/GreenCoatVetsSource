@@ -12,6 +12,7 @@ import { BookingProgressIndicator } from "@/components/site/booking-progress-ind
 import { BookingSubmitButton } from "@/components/site/booking-submit-button";
 import { ConsentSignatureField } from "@/components/booking/consent-signature-field";
 import { PetAgeFields } from "@/components/booking/pet-age-fields";
+import { BookingBranchSelector } from "@/components/booking/booking-branch-selector";
 import { submitGuestBooking } from "@/app/book/actions";
 import { submitOwnerBooking } from "@/app/book/owner-actions";
 
@@ -68,7 +69,7 @@ export default async function BookAppointmentPage({
   const doctorRows = (bookingDoctors ?? []) as { id: string; full_name: string; branch_id: string | null }[];
   const hasBookingDoctors = doctorRows.length > 0;
 
-  const branchRows = (branches ?? []) as { id: string; name: string }[];
+  const branchRows = (branches ?? []) as { id: string; name: string; city: string | null }[];
   const hasOwnerPets = Boolean((pets?.length ?? 0) > 0);
   const walkInMode = searchParams?.walk_in === "1" || searchParams?.walk_in === "true";
   const ownerName = owner?.full_name?.trim() ?? "";
@@ -146,17 +147,7 @@ export default async function BookAppointmentPage({
                     : "The clinic will assign a clinician for your visit."}
                 </p>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">Branch</label>
-                    <select className={field} name="branch_id" required>
-                      <option value="">Select branch</option>
-                      {branchRows.map((branch) => (
-                        <option key={branch.id} value={branch.id}>
-                          {branch.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <BookingBranchSelector branches={branchRows} fieldClassName={field} />
                   {hasOwnerPets ? (
                     <>
                       <div>
@@ -423,17 +414,7 @@ export default async function BookAppointmentPage({
                     : "A clinician will be assigned by the clinic after you submit."}
                 </p>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">Branch</label>
-                    <select className={field} name="branch_id" required>
-                      <option value="">Select branch</option>
-                      {branchRows.map((branch) => (
-                        <option key={branch.id} value={branch.id}>
-                          {branch.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <BookingBranchSelector branches={branchRows} fieldClassName={field} />
                   <div>
                     <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">Visit type</label>
                     <select className={field} name="appointment_type" defaultValue="consultation">
