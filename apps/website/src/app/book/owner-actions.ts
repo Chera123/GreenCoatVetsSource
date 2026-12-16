@@ -1,5 +1,7 @@
 "use server";
 
+import { isValidBookingPhone } from "@/lib/booking/phone-validation";
+
 import {
   assertAppointmentStartsInFuture,
   DEFAULT_PET_SPECIES_BOOKING_VALUE,
@@ -86,9 +88,17 @@ export async function submitOwnerBooking(formData: FormData) {
   if (!contactFullName) {
     throw new Error("Full name is required.");
   }
-  if (!contactPhone) {
-    throw new Error("Contact phone is required.");
-  }
+  
+if (!contactPhone) {
+  throw new Error("Contact phone is required.");
+}
+
+if (!isValidBookingPhone(contactPhone)) {
+  throw new Error(
+    "Please enter a valid phone number with 8 to 15 digits, including your country code."
+  );
+}
+
 
   const startsAt = assertAppointmentStartsInFuture(startsAtRaw).toISOString();
   const branchName = await resolvePublicBranchNameForClinic(clinic.id, branchId);
