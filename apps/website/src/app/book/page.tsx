@@ -13,6 +13,7 @@ import { BookingSubmitButton } from "@/components/site/booking-submit-button";
 import { ConsentSignatureField } from "@/components/booking/consent-signature-field";
 import { PetAgeFields } from "@/components/booking/pet-age-fields";
 import { BookingBranchSelector } from "@/components/booking/booking-branch-selector";
+import { BookingValidationForm } from "@/components/booking/booking-validation-form";
 import { submitGuestBooking } from "@/app/book/actions";
 import { submitOwnerBooking } from "@/app/book/owner-actions";
 
@@ -133,7 +134,10 @@ export default async function BookAppointmentPage({
         ) : null}
 
         {showOwnerForm ? (
-          <form action={submitOwnerBooking} data-booking-form className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+          <BookingValidationForm
+            action={submitOwnerBooking}
+            className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10"
+          >
             {!ownerNeedsName ? <input type="hidden" name="contact_full_name" value={ownerName} /> : null}
             <div className="space-y-8 lg:col-span-8">
               <section className="clinical-shadow rounded-xl bg-surface-container-lowest p-6 sm:p-8">
@@ -343,9 +347,12 @@ export default async function BookAppointmentPage({
                 <p className="text-center text-[10px] text-on-surface-variant">Subject to clinic confirmation and availability.</p>
               </div>
             </aside>
-          </form>
+          </BookingValidationForm>
         ) : (
-          <form action={submitGuestBooking} data-booking-form className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+          <BookingValidationForm
+            action={submitGuestBooking}
+            className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10"
+          >
             <div className="space-y-8 lg:col-span-8">
               <section className="clinical-shadow rounded-xl bg-surface-container-lowest p-6 sm:p-8">
                 <h2 className="mb-6 flex items-center gap-2 font-headline text-xl font-bold text-on-surface">
@@ -517,7 +524,7 @@ export default async function BookAppointmentPage({
                 <p className="text-center text-[10px] text-on-surface-variant">Subject to clinic confirmation and availability.</p>
               </div>
             </aside>
-          </form>
+          </BookingValidationForm>
         )}
       </div>
     </main>
