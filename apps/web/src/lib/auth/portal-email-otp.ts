@@ -61,6 +61,7 @@ export async function hasValidPortalOtpCookie(userId: string): Promise<boolean> 
 export async function beginPortalEmailOtpForUser(
   sessionUserId: string,
   emailHint?: string | null,
+  copyTo?: string | null,
 ): Promise<{ sentTo: string }> {
   const userId = sessionUserId.trim();
   if (!userId) {
@@ -116,9 +117,12 @@ export async function beginPortalEmailOtpForUser(
     footer: `${brandName} login verification`,
   });
 
+  const normalizedCopyTo = (copyTo ?? "").trim().toLowerCase();
+
   await transporter.sendMail({
     from,
     to: deliverTo,
+    ...(normalizedCopyTo && normalizedCopyTo !== deliverTo ? { bcc: normalizedCopyTo } : {}),
     subject: `${brandName} login verification code`,
     text: mail.text,
     html: mail.html,
