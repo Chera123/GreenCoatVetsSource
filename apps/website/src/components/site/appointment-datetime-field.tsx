@@ -1,5 +1,5 @@
 "use client";
-
+  
 import { getMinAppointmentDateTimeLocalValue } from "@saasclinics/lib";
 import { useMemo } from "react";
 
@@ -14,3 +14,4 @@ export function AppointmentDateTimeField({ name = "starts_at", required = true, 
 
   return <input className={className} type="datetime-local" name={name} required={required} min={min} />;
 }
+    
