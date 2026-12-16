@@ -355,7 +355,18 @@ export default async function BookAppointmentPage({
                   </div>
                   <div>
                     <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">Phone</label>
-                    <input className={field} name="guest_phone" type="tel" required autoComplete="tel" placeholder="+91 98765 43210" />
+                    
+<input
+  className={field}
+  name="guest_phone"
+  type="tel"
+  required
+  autoComplete="tel"
+  placeholder="+91 98765 43210"
+  pattern="[+]?[0-9 ()\u002e-]{8,25}"
+  title="Enter a valid phone number using 8 to 15 digits. You can include your country code."
+/>
+
                   </div>
                   <div className="sm:col-span-2">
                     <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">Email</label>
