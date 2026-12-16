@@ -34,11 +34,23 @@ function getErrorMessage(field: ValidatableField): string {
   }
 
   if (validity.tooShort) {
-    return `Please enter at least ${field.minLength} characters.`;
+    const minLength =
+      field instanceof HTMLInputElement ||
+      field instanceof HTMLTextAreaElement
+        ? field.minLength
+        : 0;
+
+    return `Please enter at least ${minLength} characters.`;
   }
 
   if (validity.tooLong) {
-    return `Please enter no more than ${field.maxLength} characters.`;
+    const maxLength =
+      field instanceof HTMLInputElement ||
+      field instanceof HTMLTextAreaElement
+        ? field.maxLength
+        : 0;
+
+    return `Please enter no more than ${maxLength} characters.`;
   }
 
   if (validity.rangeUnderflow) {
@@ -71,12 +83,10 @@ function getVisibleInvalidFields(
         return false;
       }
 
-      // Ignore disabled, hidden and non-validatable controls.
       if (!element.willValidate || element.disabled) {
         return false;
       }
 
-      // Ignore fields that are not currently visible.
       if (element.getClientRects().length === 0) {
         return false;
       }
@@ -124,6 +134,16 @@ function showFieldError(
       : field;
 
   target.insertAdjacentElement("afterend", error);
+
+  // Remove the error as soon as the customer corrects the field.
+  const clearWhenValid = () => {
+    if (field.validity.valid) {
+      clearFieldError(field);
+    }
+  };
+
+  field.addEventListener("input", clearWhenValid);
+  field.addEventListener("change", clearWhenValid);
 }
 
 export function BookingValidationForm({
@@ -134,9 +154,10 @@ export function BookingValidationForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     const form = event.currentTarget;
 
-    // Remove previous validation messages.
-    form.querySelectorAll("[data-validation-error-id]").forEach(
-      (element) => {
+    // Clear previous validation messages.
+    form
+      .querySelectorAll("[data-validation-error-id]")
+      .forEach((element) => {
         if (
           element instanceof HTMLInputElement ||
           element instanceof HTMLSelectElement ||
@@ -144,19 +165,18 @@ export function BookingValidationForm({
         ) {
           clearFieldError(element);
         }
-      }
-    );
+      });
 
     const invalidFields = getVisibleInvalidFields(form);
 
-    // Continue with the normal server action if everything is valid.
+    // Allow normal server submission when all fields are valid.
     if (invalidFields.length === 0) {
       return;
     }
 
     event.preventDefault();
 
-    // Display errors underneath every visible invalid field.
+    // Display an error below every visible invalid field.
     invalidFields.forEach((field, index) => {
       showFieldError(field, index);
     });
@@ -167,7 +187,7 @@ export function BookingValidationForm({
       return;
     }
 
-    // Scroll to the actual field, allowing space above it.
+    // Scroll directly to the first invalid field.
     window.setTimeout(() => {
       const rect = firstInvalidField.getBoundingClientRect();
 
