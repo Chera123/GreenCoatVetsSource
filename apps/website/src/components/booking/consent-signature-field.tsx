@@ -211,7 +211,9 @@ export function ConsentSignatureField({
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    hidden && (hidden.value = "");
+   if (hidden) {
+     hidden.value = "";
+  }
 
     if (errorRef.current) {
       errorRef.current.textContent = "";
