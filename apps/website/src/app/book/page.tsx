@@ -273,15 +273,19 @@ export default async function BookAppointmentPage({
                     <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">
                       Contact phone (confirm)
                     </label>
-                    <input
-                      className={field}
-                      name="contact_phone"
-                      type="tel"
-                      defaultValue={ownerNeedsPhone ? "" : ownerPhone}
-                      required
-                      autoComplete="tel"
-                      placeholder="+91 98765 43210"
-                    />
+                    
+<input
+  className={field}
+  name="contact_phone"
+  type="tel"
+  defaultValue={ownerNeedsPhone ? "" : ownerPhone}
+  required
+  autoComplete="tel"
+  placeholder="+91 98765 43210"
+  pattern="[+]?[0-9 ()\u002e-]{8,25}"
+  title="Enter a valid phone number using 8 to 15 digits. You can include your country code."
+/>
+
                   </div>
                   <div>
                     <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">
