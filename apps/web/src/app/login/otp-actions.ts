@@ -8,7 +8,7 @@ type OtpActionResult = { ok: true; sentTo?: string; next?: string } | { ok: fals
 export async function beginPortalLoginOtpAction(emailHint?: string | null): Promise<OtpActionResult> {
   try {
     const supabase = createClient();
-    const {
+    const { 
       data: { user },
     } = await supabase.auth.getUser();
     if (!user?.id) {
