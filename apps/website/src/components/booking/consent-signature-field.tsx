@@ -100,7 +100,9 @@ export function ConsentSignatureField({
             "Please provide your signature before submitting.";
         }
 
-        canvas.focus();
+        if (canvas) {
+  canvas.focus();
+}
         return;
       }
 
