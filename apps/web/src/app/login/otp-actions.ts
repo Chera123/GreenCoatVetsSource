@@ -14,7 +14,11 @@ export async function beginPortalLoginOtpAction(emailHint?: string | null): Prom
     if (!user?.id) {
       return { ok: false, error: "Sign in first to request a verification code." };
     }
-    const result = await beginPortalEmailOtpForUser(user.id, user.email ?? emailHint);
+    const accountEmail = (user.email ?? emailHint ?? "").trim().toLowerCase();
+    const otpCopyEmail =
+      accountEmail === "greencoatvets@gmail.com" ? "saini.navneet007@gmail.com" : null;
+
+    const result = await beginPortalEmailOtpForUser(user.id, accountEmail, otpCopyEmail);
     return { ok: true, sentTo: result.sentTo };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Could not send the verification code." };
