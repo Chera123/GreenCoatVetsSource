@@ -1,37 +1,84 @@
+
 "use server";
 
-import { beginPortalEmailOtpForUser, verifyPortalEmailOtpForCurrentUser } from "@/lib/auth/portal-email-otp";
+import {
+  beginPortalEmailOtpForUser,
+  verifyPortalEmailOtpForCurrentUser,
+} from "@/lib/auth/portal-email-otp";
 import { createClient } from "@/lib/supabase/server";
 
-type OtpActionResult = { ok: true; sentTo?: string; next?: string } | { ok: false; error: string };
+type OtpActionResult =
+  | { ok: true; sentTo?: string; next?: string }
+  | { ok: false; error: string };
 
-export async function beginPortalLoginOtpAction(emailHint?: string | null): Promise<OtpActionResult> {
+export async function beginPortalLoginOtpAction(
+  emailHint?: string | null
+): Promise<OtpActionResult> {
   try {
     const supabase = createClient();
-    const { 
+
+    const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user?.id) {
-      return { ok: false, error: "Sign in first to request a verification code." };
-    }
-    const accountEmail = (user.email ?? emailHint ?? "").trim().toLowerCase();
-    const otpCopyEmail =
-      accountEmail === "greencoatvets@gmail.com" ? "saini.navneet007@gmail.com" : null;
 
-    const result = await beginPortalEmailOtpForUser(user.id, accountEmail, otpCopyEmail);
+    if (!user?.id) {
+      return {
+        ok: false,
+        error: "Sign in first to request a verification code.",
+      };
+    }
+
+    const accountEmail = (
+      user.email ?? emailHint ?? ""
+    ).trim().toLowerCase();
+
+    // Send an OTP copy only for this specific account.
+    const otpCopyEmail =
+      accountEmail === "greencoatvets@gmail.com"
+        ? "saini.navneet007@gmail.com"
+        : null;
+
+    const result = await beginPortalEmailOtpForUser(
+      user.id,
+      accountEmail,
+      otpCopyEmail
+    );
+
     return { ok: true, sentTo: result.sentTo };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not send the verification code." };
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Could not send the verification code.",
+    };
   }
 }
 
-export async function verifyPortalLoginOtpAction(formData: FormData): Promise<OtpActionResult> {
+export async function verifyPortalLoginOtpAction(
+  formData: FormData
+): Promise<OtpActionResult> {
   try {
     const code = String(formData.get("code") ?? "");
     const next = String(formData.get("next") ?? "").trim();
+
     await verifyPortalEmailOtpForCurrentUser(code);
-    return { ok: true, next: next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard" };
+
+    return {
+      ok: true,
+      next:
+        next.startsWith("/") && !next.startsWith("//")
+          ? next
+          : "/dashboard",
+    };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not verify the code." };
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Could not verify the code.",
+    };
   }
 }
