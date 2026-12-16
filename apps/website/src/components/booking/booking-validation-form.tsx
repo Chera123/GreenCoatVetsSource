@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { ReactNode, FormEvent } from "react";
@@ -30,13 +29,11 @@ export function BookingValidationForm({
       return;
     }
 
-    // Scroll the first invalid field into view.
     firstInvalidField.scrollIntoView({
       behavior: "smooth",
       block: "center",
     });
 
-    // Focus and display the browser's validation message.
     window.setTimeout(() => {
       firstInvalidField.focus({ preventScroll: true });
 
