@@ -1,7 +1,8 @@
+
 "use client";
 
 import { getMinAppointmentDateTimeLocalValue } from "@saasclinics/lib";
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 
 type Props = {
   name?: string;
@@ -9,8 +10,40 @@ type Props = {
   className?: string;
 };
 
-export function AppointmentDateTimeField({ name = "starts_at", required = true, className }: Props) {
-  const min = useMemo(() => getMinAppointmentDateTimeLocalValue(), []);
+export function AppointmentDateTimeField({
+  name = "starts_at",
+  required = true,
+  className,
+}: Props) {
+  const [min, setMin] = useState(() =>
+    getMinAppointmentDateTimeLocalValue()
+  );
 
-  return <input className={className} type="datetime-local" name={name} required={required} min={min} />;
+  useEffect(() => {
+    const refreshMin = () => {
+      setMin(getMinAppointmentDateTimeLocalValue());
+    };
+
+    window.addEventListener("focus", refreshMin);
+    document.addEventListener("visibilitychange", refreshMin);
+
+    const intervalId = window.setInterval(refreshMin, 30_000);
+
+    return () => {
+      window.removeEventListener("focus", refreshMin);
+      document.removeEventListener("visibilitychange", refreshMin);
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  return (
+    <input
+      className={className}
+      type="datetime-local"
+      name={name}
+      required={required}
+      min={min}
+      onFocus={() => setMin(getMinAppointmentDateTimeLocalValue())}
+    />
+  );
 }
