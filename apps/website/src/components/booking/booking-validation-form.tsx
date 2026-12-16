@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ReactNode, FormEvent } from "react";
@@ -8,6 +9,123 @@ type BookingValidationFormProps = {
   children: ReactNode;
 };
 
+type ValidatableField =
+  | HTMLInputElement
+  | HTMLSelectElement
+  | HTMLTextAreaElement;
+
+function getErrorMessage(field: ValidatableField): string {
+  const validity = field.validity;
+
+  if (validity.valueMissing) {
+    return field.type === "checkbox"
+      ? "Please accept this consent before continuing."
+      : "This field is required.";
+  }
+
+  if (validity.typeMismatch) {
+    return "Please enter a valid email address.";
+  }
+
+  if (validity.patternMismatch) {
+    return field.name.includes("phone")
+      ? "Please enter a valid phone number."
+      : "Please enter a valid value.";
+  }
+
+  if (validity.tooShort) {
+    return `Please enter at least ${field.minLength} characters.`;
+  }
+
+  if (validity.tooLong) {
+    return `Please enter no more than ${field.maxLength} characters.`;
+  }
+
+  if (validity.rangeUnderflow) {
+    return "Please select a valid date or value.";
+  }
+
+  if (validity.rangeOverflow) {
+    return "The selected value is outside the allowed range.";
+  }
+
+  if (validity.badInput) {
+    return "Please enter a valid value.";
+  }
+
+  return "Please check this field.";
+}
+
+function getVisibleInvalidFields(
+  form: HTMLFormElement
+): ValidatableField[] {
+  return Array.from(form.elements).filter(
+    (element): element is ValidatableField => {
+      if (
+        !(
+          element instanceof HTMLInputElement ||
+          element instanceof HTMLSelectElement ||
+          element instanceof HTMLTextAreaElement
+        )
+      ) {
+        return false;
+      }
+
+      // Ignore disabled, hidden and non-validatable controls.
+      if (!element.willValidate || element.disabled) {
+        return false;
+      }
+
+      // Ignore fields that are not currently visible.
+      if (element.getClientRects().length === 0) {
+        return false;
+      }
+
+      return !element.validity.valid;
+    }
+  );
+}
+
+function clearFieldError(field: ValidatableField) {
+  field.removeAttribute("aria-invalid");
+
+  const errorId = field.dataset.validationErrorId;
+
+  if (errorId) {
+    document.getElementById(errorId)?.remove();
+    delete field.dataset.validationErrorId;
+  }
+}
+
+function showFieldError(
+  field: ValidatableField,
+  index: number
+) {
+  clearFieldError(field);
+
+  const error = document.createElement("p");
+  const errorId = `booking-validation-error-${index}`;
+
+  error.id = errorId;
+  error.textContent = getErrorMessage(field);
+  error.setAttribute("role", "alert");
+
+  error.className =
+    "mt-1.5 text-sm font-medium text-red-600";
+
+  field.setAttribute("aria-invalid", "true");
+  field.dataset.validationErrorId = errorId;
+
+  const target =
+    field instanceof HTMLInputElement &&
+    field.type === "checkbox" &&
+    field.closest("label")
+      ? field.closest("label")!
+      : field;
+
+  target.insertAdjacentElement("afterend", error);
+}
+
 export function BookingValidationForm({
   action,
   className,
@@ -16,35 +134,56 @@ export function BookingValidationForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     const form = event.currentTarget;
 
-    if (form.checkValidity()) {
+    // Remove previous validation messages.
+    form.querySelectorAll("[data-validation-error-id]").forEach(
+      (element) => {
+        if (
+          element instanceof HTMLInputElement ||
+          element instanceof HTMLSelectElement ||
+          element instanceof HTMLTextAreaElement
+        ) {
+          clearFieldError(element);
+        }
+      }
+    );
+
+    const invalidFields = getVisibleInvalidFields(form);
+
+    // Continue with the normal server action if everything is valid.
+    if (invalidFields.length === 0) {
       return;
     }
 
     event.preventDefault();
 
-    const firstInvalidField =
-      form.querySelector<HTMLElement>(":invalid");
+    // Display errors underneath every visible invalid field.
+    invalidFields.forEach((field, index) => {
+      showFieldError(field, index);
+    });
+
+    const firstInvalidField = invalidFields[0];
 
     if (!firstInvalidField) {
       return;
     }
 
-    firstInvalidField.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-
+    // Scroll to the actual field, allowing space above it.
     window.setTimeout(() => {
-      firstInvalidField.focus({ preventScroll: true });
+      const rect = firstInvalidField.getBoundingClientRect();
 
-      if (
-        firstInvalidField instanceof HTMLInputElement ||
-        firstInvalidField instanceof HTMLSelectElement ||
-        firstInvalidField instanceof HTMLTextAreaElement
-      ) {
-        firstInvalidField.reportValidity();
-      }
-    }, 400);
+      const targetPosition =
+        window.scrollY + rect.top - 130;
+
+      window.scrollTo({
+        top: Math.max(0, targetPosition),
+        behavior: "smooth",
+      });
+
+      // Focus without triggering another browser scroll.
+      firstInvalidField.focus({
+        preventScroll: true,
+      });
+    }, 100);
   }
 
   return (
