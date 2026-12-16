@@ -33,6 +33,16 @@ function readFormBranchId(): string {
   return el?.value?.trim() ?? "";
 }
 
+function getLocalDateString(): string {
+  const now = new Date();
+
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
 export function BookingDoctorSlotPicker({
   clinicId,
   doctors,
@@ -44,10 +54,31 @@ export function BookingDoctorSlotPicker({
   const [slots, setSlots] = useState<Slot[]>([]);
   const [startsAt, setStartsAt] = useState("");
   const [branchTick, setBranchTick] = useState(0);
+  const [nowTick, setNowTick] = useState(() => Date.now());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
 
+  // Keep the current time updated so expired slots disappear.
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setNowTick(Date.now());
+    }, 15_000);
+
+    const refreshTime = () => {
+      setNowTick(Date.now());
+    };
+
+    window.addEventListener("focus", refreshTime);
+    document.addEventListener("visibilitychange", refreshTime);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshTime);
+      document.removeEventListener("visibilitychange", refreshTime);
+    };
+  }, []);
+
+  // Watch for branch changes in the parent booking form.
   useEffect(() => {
     const el = document.querySelector<HTMLSelectElement>(
       'form[data-booking-form] select[name="branch_id"]'
@@ -55,8 +86,9 @@ export function BookingDoctorSlotPicker({
 
     const onChange = () => {
       setBranchTick((n) => n + 1);
+      setDoctorId("");
       setStartsAt("");
-      setSubmitError(null);
+      setSlots([]);
     };
 
     el?.addEventListener("change", onChange);
@@ -68,11 +100,17 @@ export function BookingDoctorSlotPicker({
 
   const branchId = readFormBranchId();
 
-  void branchTick;
-
+  // Use branchTick to refresh the doctor list when the branch changes.
   const filteredDoctors = doctors.filter(
     (doctor) =>
-      !branchId || !doctor.branch_id || doctor.branch_id === branchId
+      !branchId ||
+      !doctor.branch_id ||
+      doctor.branch_id === branchId
+  );
+
+  // Only show slots that are still in the future.
+  const futureSlots = slots.filter(
+    (slot) => new Date(slot.starts_at).getTime() > nowTick
   );
 
   const loadSlots = useCallback(async () => {
@@ -113,15 +151,26 @@ export function BookingDoctorSlotPicker({
 
       const list = Array.isArray(json.slots) ? json.slots : [];
 
-      setSlots(list);
+      const availableFutureSlots = list.filter(
+        (slot) => new Date(slot.starts_at).getTime() > Date.now()
+      );
 
-      if (!list.some((slot) => slot.starts_at === startsAt)) {
+      setSlots(availableFutureSlots);
+
+      if (
+        !availableFutureSlots.some(
+          (slot) => slot.starts_at === startsAt
+        )
+      ) {
         setStartsAt("");
       }
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Could not load slots"
+        e instanceof Error
+          ? e.message
+          : "Could not load available slots"
       );
+
       setSlots([]);
       setStartsAt("");
     } finally {
@@ -133,38 +182,11 @@ export function BookingDoctorSlotPicker({
     void loadSlots();
   }, [loadSlots]);
 
-  useEffect(() => {
-    const form = document.querySelector<HTMLFormElement>(
-      "form[data-booking-form]"
-    );
+  if (!doctors.length) {
+    return null;
+  }
 
-    if (!form) return;
-
-    const validateTimeSlot = (event: Event) => {
-      if (doctorId && (!date || !startsAt)) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-
-        setSubmitError(
-          !date
-            ? "Please select a date for your appointment."
-            : "Please select an available time slot before submitting."
-        );
-      } else {
-        setSubmitError(null);
-      }
-    };
-
-    form.addEventListener("submit", validateTimeSlot, true);
-
-    return () => {
-      form.removeEventListener("submit", validateTimeSlot, true);
-    };
-  }, [doctorId, date, startsAt]);
-
-  if (!doctors.length) return null;
-
-  const minDate = new Date().toISOString().slice(0, 10);
+  const minDate = getLocalDateString();
 
   return (
     <div className="space-y-4 sm:col-span-2">
@@ -172,12 +194,6 @@ export function BookingDoctorSlotPicker({
         Choose a doctor and an available time slot. Slots reflect
         clinic schedules and existing bookings.
       </p>
-
-      {submitError && (
-        <p role="alert" className="text-sm text-red-700">
-          {submitError}
-        </p>
-      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
@@ -192,7 +208,7 @@ export function BookingDoctorSlotPicker({
             onChange={(e) => {
               setDoctorId(e.target.value);
               setStartsAt("");
-              setSubmitError(null);
+              setSlots([]);
             }}
             required={!optionalDoctor}
           >
@@ -223,7 +239,7 @@ export function BookingDoctorSlotPicker({
             onChange={(e) => {
               setDate(e.target.value);
               setStartsAt("");
-              setSubmitError(null);
+              setSlots([]);
             }}
             required={Boolean(doctorId)}
           />
@@ -241,20 +257,32 @@ export function BookingDoctorSlotPicker({
               Loading available times…
             </p>
           ) : error ? (
-            <p className="text-sm text-red-700">{error}</p>
-          ) : slots.length === 0 ? (
+            <p className="text-sm text-red-700">
+              {error}
+            </p>
+          ) : futureSlots.length === 0 ? (
             <p className="text-sm text-on-surface-variant">
-              No open slots this day. Try another date or doctor.
+              No future slots are available on this day. Try another
+              date or doctor.
             </p>
           ) : (
             <div className="flex flex-wrap gap-2">
-              {slots.map((slot) => (
+              {futureSlots.map((slot) => (
                 <button
                   key={slot.starts_at}
                   type="button"
                   onClick={() => {
+                    // Check again before selecting the slot.
+                    if (
+                      new Date(slot.starts_at).getTime() <= Date.now()
+                    ) {
+                      setStartsAt("");
+                      setNowTick(Date.now());
+                      void loadSlots();
+                      return;
+                    }
+
                     setStartsAt(slot.starts_at);
-                    setSubmitError(null);
                   }}
                   className={`rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
                     startsAt === slot.starts_at
@@ -271,7 +299,14 @@ export function BookingDoctorSlotPicker({
           <input
             type="hidden"
             name="starts_at"
-            value={startsAt}
+            value={
+              futureSlots.some(
+                (slot) => slot.starts_at === startsAt
+              )
+                ? startsAt
+                : ""
+            }
+            required={Boolean(doctorId)}
           />
         </div>
       ) : optionalDoctor ? (
@@ -285,10 +320,12 @@ export function BookingDoctorSlotPicker({
           />
         </div>
       ) : (
-        <input type="hidden" name="starts_at" value="" />
+        <input
+          type="hidden"
+          name="starts_at"
+          value=""
+        />
       )}
-
-      {/* branch_id sync for parent form */}
     </div>
   );
 }
