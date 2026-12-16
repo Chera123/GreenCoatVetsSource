@@ -1,5 +1,6 @@
 "use server";
 
+import { isValidBookingPhone } from "@/lib/booking/phone-validation";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -63,9 +64,17 @@ export async function submitGuestBooking(formData: FormData) {
   const consentAccepted = String(formData.get("booking_consent") ?? "") === "on";
   const signaturePng = String(formData.get("consent_signature_png") ?? "").trim();
 
-  if (!branchId || !startsAtRaw || !fullName || !phone || !email || !petName) {
-    throw new Error("Please fill in branch, date & time, your details, and pet name.");
-  }
+ 
+if (!branchId || !startsAtRaw || !fullName || !phone || !email || !petName) {
+  throw new Error("Please fill in branch, date & time, your details, and pet name.");
+}
+
+if (!isValidBookingPhone(phone)) {
+  throw new Error(
+    "Please enter a valid phone number with 8 to 15 digits, including your country code."
+  );
+}
+
   if (!petGender) {
     throw new Error("Pet gender is required.");
   }
