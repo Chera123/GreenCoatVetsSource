@@ -14,7 +14,47 @@ type ValidatableField =
   | HTMLSelectElement
   | HTMLTextAreaElement;
 
+/**
+ * Accepts:
+ * 9876543210
+ * +919876543210
+ * +91 9876543210
+ * +91-9876543210
+ *
+ * Indian mobile numbers must:
+ * - Contain exactly 10 mobile digits (excluding +91).
+ * - Start with 6, 7, 8 or 9.
+ */
+function isValidIndianMobile(value: string): boolean {
+  return /^(?:\+91[\s-]?)?[6-9][0-9]{9}$/.test(value.trim());
+}
+
+/**
+ * Checks whether a form field is valid.
+ * Phone fields receive an additional explicit Indian mobile check.
+ */
+function isFieldValid(field: ValidatableField): boolean {
+  if (
+    field instanceof HTMLInputElement &&
+    field.type === "tel" &&
+    field.name.includes("phone")
+  ) {
+    return isValidIndianMobile(field.value);
+  }
+
+  return field.validity.valid;
+}
+
 function getErrorMessage(field: ValidatableField): string {
+  if (
+    field instanceof HTMLInputElement &&
+    field.type === "tel" &&
+    field.name.includes("phone") &&
+    !isValidIndianMobile(field.value)
+  ) {
+    return "Please enter a valid 10-digit Indian mobile number.";
+  }
+
   const validity = field.validity;
 
   if (validity.valueMissing) {
@@ -91,7 +131,7 @@ function getVisibleInvalidFields(
         return false;
       }
 
-      return !element.validity.valid;
+      return !isFieldValid(element);
     }
   );
 }
@@ -135,9 +175,9 @@ function showFieldError(
 
   target.insertAdjacentElement("afterend", error);
 
-  // Remove the error as soon as the customer corrects the field.
+  // Clear the error as soon as the customer corrects the field.
   const clearWhenValid = () => {
-    if (field.validity.valid) {
+    if (isFieldValid(field)) {
       clearFieldError(field);
     }
   };
@@ -169,11 +209,12 @@ export function BookingValidationForm({
 
     const invalidFields = getVisibleInvalidFields(form);
 
-    // Allow normal server submission when all fields are valid.
+    // Allow submission only when every visible field is valid.
     if (invalidFields.length === 0) {
       return;
     }
 
+    // Stop form submission if any field is invalid.
     event.preventDefault();
 
     // Display an error below every visible invalid field.
