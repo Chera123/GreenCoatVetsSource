@@ -71,7 +71,7 @@ if (!branchId || !startsAtRaw || !fullName || !phone || !email || !petName) {
 
 if (!isValidBookingPhone(phone)) {
   throw new Error(
-    "Please enter a valid phone number with 8 to 15 digits, including your country code."
+     "Please enter a valid 10-digit Indian mobile number."
   );
 }
 
