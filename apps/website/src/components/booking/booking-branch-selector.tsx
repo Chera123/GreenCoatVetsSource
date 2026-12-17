@@ -48,15 +48,12 @@ export function BookingBranchSelector({
     });
 
     return Array.from(uniqueCities.values()).sort((a, b) =>
-      getCityLabel(a).localeCompare(
-        getCityLabel(b),
-        undefined,
-        { sensitivity: "base" }
-      )
+      getCityLabel(a).localeCompare(getCityLabel(b), undefined, {
+        sensitivity: "base",
+      })
     );
   }, [branches]);
 
-  // Automatically select Mohali, including its official district name.
   const defaultCity = useMemo(
     () => cities.find((city) => isMohaliCity(city)) ?? "",
     [cities]
@@ -80,6 +77,19 @@ export function BookingBranchSelector({
           )
         : [],
     [branches, selectedCity]
+  );
+
+  // Automatically select GreenCoatVets Phase 9 for Mohali.
+  const defaultBranch = useMemo(
+    () =>
+      isMohaliCity(selectedCity)
+        ? filteredBranches.find(
+            (branch) =>
+              branch.name.trim().toLowerCase() ===
+              "greencoatvets phase 9"
+          )
+        : undefined,
+    [filteredBranches, selectedCity]
   );
 
   return (
@@ -114,7 +124,7 @@ export function BookingBranchSelector({
           className={fieldClassName}
           name="branch_id"
           required
-          defaultValue=""
+          defaultValue={defaultBranch?.id ?? ""}
           disabled={!selectedCity}
           key={selectedCity}
         >
