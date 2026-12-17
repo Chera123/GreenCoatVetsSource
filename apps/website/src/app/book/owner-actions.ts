@@ -1,7 +1,5 @@
 "use server";
 
-import { isValidBookingPhone } from "@/lib/booking/phone-validation";
-
 import {
   assertAppointmentStartsInFuture,
   DEFAULT_PET_SPECIES_BOOKING_VALUE,
@@ -21,6 +19,10 @@ import { getOwnerPortalContext } from "@/lib/owner/portal";
 import { createClient } from "@/lib/supabase/server";
 
 const appointmentTypes = ["consultation", "vaccination", "surgery", "grooming", "emergency"] as const;
+
+function isValidIndianMobile(value: string): boolean {
+  return /^(?:\+91[\s-]?)?[6-9][0-9]{9}$/.test(value.trim());
+}
 
 async function resolvePublicBranchNameForClinic(clinicId: string, branchId: string): Promise<string> {
   const supabase = createClient();
@@ -93,7 +95,7 @@ if (!contactPhone) {
   throw new Error("Contact phone is required.");
 }
 
-if (!isValidBookingPhone(contactPhone)) {
+if (!isValidIndianMobile(contactPhone)) {
   throw new Error(
     "Please enter a valid 10-digit Indian phone number."
   );
