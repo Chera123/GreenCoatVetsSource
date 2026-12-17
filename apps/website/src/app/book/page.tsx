@@ -285,9 +285,10 @@ export default async function BookAppointmentPage({
   defaultValue={ownerNeedsPhone ? "" : ownerPhone}
   required
   autoComplete="tel"
-  placeholder="+91 98765 43210"
-  pattern="[+]?[0-9 ()\u002e-]{8,25}"
-  title="Enter a valid phone number using 8 to 15 digits. You can include your country code."
+  placeholder="9876543210"
+  pattern="(\+91[\s-]?)?[6-9][0-9]{9}"
+  title="Enter a valid 10-digit Indian mobile number."
+  maxLength={16}
 />
 
                   </div>
@@ -373,11 +374,11 @@ export default async function BookAppointmentPage({
   type="tel"
   required
   autoComplete="tel"
-  placeholder="+91 98765 43210"
-  pattern="[+]?[0-9 ()\u002e-]{8,25}"
-  title="Enter a valid phone number using 8 to 15 digits. You can include your country code."
+  placeholder="9876543210"
+  pattern="(\+91[\s-]?)?[6-9][0-9]{9}"
+  title="Enter a valid 10-digit Indian mobile number."
+  maxLength={16}
 />
-
                   </div>
                   <div className="sm:col-span-2">
                     <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">Email</label>
