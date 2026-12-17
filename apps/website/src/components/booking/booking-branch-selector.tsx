@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Branch = {
   id: string;
@@ -13,37 +14,69 @@ type BookingBranchSelectorProps = {
   fieldClassName: string;
 };
 
+function isMohaliCity(city: string): boolean {
+  const normalized = city.trim().toLowerCase();
+
+  return (
+    normalized === "mohali" ||
+    normalized === "sahibzada ajit singh nagar" ||
+    normalized === "sas nagar"
+  );
+}
+
+function getCityLabel(city: string): string {
+  return isMohaliCity(city) ? "Mohali" : city;
+}
+
 export function BookingBranchSelector({
   branches,
   fieldClassName,
 }: BookingBranchSelectorProps) {
-  const [selectedCity, setSelectedCity] = useState("");
-
   const cities = useMemo(() => {
     const uniqueCities = new Map<string, string>();
 
     branches.forEach((branch) => {
       const city = branch.city?.trim();
+
       if (!city) return;
 
-      const normalizedCity = city.toLocaleLowerCase();
+      const normalizedCity = city.toLowerCase();
+
       if (!uniqueCities.has(normalizedCity)) {
         uniqueCities.set(normalizedCity, city);
       }
     });
 
     return Array.from(uniqueCities.values()).sort((a, b) =>
-      a.localeCompare(b, undefined, { sensitivity: "base" })
+      getCityLabel(a).localeCompare(
+        getCityLabel(b),
+        undefined,
+        { sensitivity: "base" }
+      )
     );
   }, [branches]);
+
+  // Automatically select Mohali, including its official district name.
+  const defaultCity = useMemo(
+    () => cities.find((city) => isMohaliCity(city)) ?? "",
+    [cities]
+  );
+
+  const [selectedCity, setSelectedCity] = useState("");
+
+  useEffect(() => {
+    if (!selectedCity && defaultCity) {
+      setSelectedCity(defaultCity);
+    }
+  }, [defaultCity, selectedCity]);
 
   const filteredBranches = useMemo(
     () =>
       selectedCity
         ? branches.filter(
             (branch) =>
-              branch.city?.trim().toLocaleLowerCase() ===
-              selectedCity.toLocaleLowerCase()
+              branch.city?.trim().toLowerCase() ===
+              selectedCity.toLowerCase()
           )
         : [],
     [branches, selectedCity]
@@ -55,6 +88,7 @@ export function BookingBranchSelector({
         <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">
           Location
         </label>
+
         <select
           className={fieldClassName}
           value={selectedCity}
@@ -62,9 +96,10 @@ export function BookingBranchSelector({
           required
         >
           <option value="">Select location</option>
+
           {cities.map((city) => (
             <option key={city} value={city}>
-              {city}
+              {getCityLabel(city)}
             </option>
           ))}
         </select>
@@ -74,6 +109,7 @@ export function BookingBranchSelector({
         <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-on-surface-variant">
           Branch
         </label>
+
         <select
           className={fieldClassName}
           name="branch_id"
@@ -85,14 +121,16 @@ export function BookingBranchSelector({
           <option value="">
             {selectedCity ? "Select branch" : "Select location first"}
           </option>
+
           {filteredBranches.map((branch) => (
             <option key={branch.id} value={branch.id}>
               {branch.name}
             </option>
           ))}
         </select>
+
         {selectedCity && filteredBranches.length === 0 ? (
-          <p className="mt-1 text-xs text-on-surface-variant">
+          <p className="mt-1 text-xs text-red-600">
             No active branches are currently listed for this location.
           </p>
         ) : null}
