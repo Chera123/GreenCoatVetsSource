@@ -1,6 +1,6 @@
 "use server";
 
-import { isValidBookingPhone } from "@/lib/booking/phone-validation";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -20,6 +20,10 @@ import { sendAppointmentBookingNotificationEmail } from "@/lib/email/send-appoin
 import { createClient } from "@/lib/supabase/server";
 
 const appointmentTypes = ["consultation", "vaccination", "surgery", "grooming", "emergency"] as const;
+
+function isValidIndianMobile(value: string): boolean {
+  return /^(?:\+91[\s-]?)?[6-9][0-9]{9}$/.test(value.trim());
+}
 
 type GuestRpcResult = {
   appointment_id: string;
@@ -69,9 +73,9 @@ if (!branchId || !startsAtRaw || !fullName || !phone || !email || !petName) {
   throw new Error("Please fill in branch, date & time, your details, and pet name.");
 }
 
-if (!isValidBookingPhone(phone)) {
+if (!isValidIndianMobile(phone)) {
   throw new Error(
-     "Please enter a valid 10-digit Indian mobile number."
+    "Please enter a valid 10-digit Indian mobile number."
   );
 }
 
